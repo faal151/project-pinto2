@@ -1,0 +1,673 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  DISABLED
+}
+
+enum Capability {
+  PLAYER
+  ORGANIZER
+}
+
+enum ScopeType {
+  GLOBAL
+  REGION
+  TOURNAMENT
+}
+
+enum RegionType {
+  COUNTRY
+  PROVINCE
+  REGENCY_CITY
+}
+
+enum EntityStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum TeamStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+  ARCHIVED
+}
+
+enum TeamRole {
+  LEADER
+  MEMBER
+}
+
+enum MembershipStatus {
+  ACTIVE
+  LEFT
+  REMOVED
+}
+
+enum SeasonScope {
+  PLAYER
+  TEAM
+  BOTH
+}
+
+enum SeasonStatus {
+  DRAFT
+  ACTIVE
+  CLOSED
+  ARCHIVED
+}
+
+enum TournamentStatus {
+  DRAFT
+  SUBMITTED
+  IN_REVIEW
+  REVISION_REQUESTED
+  APPROVED
+  PUBLISHED
+  REGISTRATION_CLOSED
+  IN_PROGRESS
+  COMPLETED
+  REJECTED
+  CANCELLED
+  ARCHIVED
+}
+
+enum PrizeStatus {
+  NOT_REQUIRED
+  PENDING
+  VERIFIED
+  REVISION_REQUESTED
+  REJECTED
+}
+
+enum RegistrationStatus {
+  DRAFT
+  PENDING_PAYMENT
+  PAYMENT_CONFIRMED
+  CONFIRMED
+  WAITLISTED
+  CANCELLED
+  REJECTED
+}
+
+enum PaymentStatus {
+  NOT_REQUIRED
+  PENDING
+  CONFIRMED
+  REJECTED
+  EXPIRED
+  CANCELLED
+}
+
+enum CompetitionType {
+  SOLO
+  DUO
+  SQUAD
+  TEAM
+}
+
+enum TierMode {
+  OPEN
+  RANGE
+  CP_RANGE
+}
+
+enum AssetVisibility {
+  PUBLIC
+  PRIVATE
+  AUTHORIZED_ONLY
+}
+
+enum RequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+}
+
+enum RosterType {
+  MAIN
+  SUBSTITUTE
+}
+
+model Account {
+  id                      String                   @id @default(uuid()) @db.Uuid
+  email                   String                   @unique
+  passwordHash            String                   @map("password_hash")
+  emailVerifiedAt         DateTime?                @map("email_verified_at")
+  status                  AccountStatus            @default(ACTIVE)
+  createdAt               DateTime                 @default(now()) @map("created_at")
+  updatedAt               DateTime                 @updatedAt @map("updated_at")
+  deletedAt               DateTime?                @map("deleted_at")
+  profile                 Profile?
+  capabilities            AccountCapability[]
+  gameProfiles            GameProfile[]
+  memberships             TeamMember[]
+  mediaAssets             MediaAsset[]
+  ledTeams                Team[]                   @relation("team_leader")
+  organizedTournaments    Tournament[]             @relation("tournament_organizer")
+  tournamentRegistrations TournamentRegistration[] @relation("registration_account")
+  registrationsCreated    TournamentRegistration[] @relation("registration_actor")
+  applications            TeamApplication[]
+  invitationsReceived     TeamInvitation[]         @relation("team_invitation_target")
+  invitationsSent         TeamInvitation[]         @relation("team_invitation_actor")
+  challengesSent          Challenge[]              @relation("challenge_sender")
+  challengesReceived      Challenge[]              @relation("challenge_recipient")
+  notifications           Notification[]
+  sessions                Session[]
+  adminRoleAssignments    AdminRoleAssignment[]
+
+  @@map("accounts")
+}
+
+model Role {
+  id          String                @id @default(uuid()) @db.Uuid
+  name        String                @unique
+  permissions RolePermission[]
+  assignments AdminRoleAssignment[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id    String           @id @default(uuid()) @db.Uuid
+  code  String           @unique
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String     @map("role_id") @db.Uuid
+  permissionId String     @map("permission_id") @db.Uuid
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model AdminRoleAssignment {
+  id        String    @id @default(uuid()) @db.Uuid
+  accountId String    @map("account_id") @db.Uuid
+  roleId    String    @map("role_id") @db.Uuid
+  scopeType ScopeType @map("scope_type")
+  scopeId   String?   @map("scope_id") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at")
+  account   Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  role      Role      @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, scopeType])
+  @@map("admin_role_assignments")
+}
+
+model Session {
+  id         String    @id @default(uuid()) @db.Uuid
+  accountId  String    @map("account_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  expiresAt  DateTime  @map("expires_at")
+  lastUsedAt DateTime? @map("last_used_at")
+  revokedAt  DateTime? @map("revoked_at")
+  userAgent  String?   @map("user_agent")
+  account    Account   @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@index([accountId, expiresAt])
+  @@map("sessions")
+}
+
+model MediaAsset {
+  id             String          @id @default(uuid()) @db.Uuid
+  ownerAccountId String?         @map("owner_account_id") @db.Uuid
+  path           String          @unique
+  mimeType       String          @map("mime_type")
+  size           Int
+  width          Int?
+  height         Int?
+  visibility     AssetVisibility
+  createdAt      DateTime        @default(now()) @map("created_at")
+  owner          Account?        @relation(fields: [ownerAccountId], references: [id], onDelete: Restrict)
+  profiles       Profile[]
+
+  @@map("media_assets")
+}
+
+model Region {
+  id                String             @id @default(uuid()) @db.Uuid
+  parentId          String?            @map("parent_id") @db.Uuid
+  type              RegionType
+  name              String
+  slug              String             @unique
+  isActive          Boolean            @default(true) @map("is_active")
+  parent            Region?            @relation("region_tree", fields: [parentId], references: [id], onDelete: Restrict)
+  children          Region[]           @relation("region_tree")
+  profiles          Profile[]
+  teams             Team[]
+  seasons           Season[]
+  tournaments       Tournament[]
+  sponsorPlacements SponsorPlacement[]
+
+  @@map("regions")
+}
+
+model Profile {
+  id               String      @id @default(uuid()) @db.Uuid
+  accountId        String      @unique @map("account_id") @db.Uuid
+  displayName      String      @map("display_name")
+  avatarAssetId    String?     @map("avatar_asset_id") @db.Uuid
+  whatsappNumber   String?     @map("whatsapp_number")
+  regionId         String?     @map("region_id") @db.Uuid
+  activityXpCached Int         @default(0) @map("activity_xp_cached")
+  activityLevel    Int         @default(1) @map("activity_level")
+  createdAt        DateTime    @default(now()) @map("created_at")
+  updatedAt        DateTime    @updatedAt @map("updated_at")
+  account          Account     @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  avatar           MediaAsset? @relation(fields: [avatarAssetId], references: [id], onDelete: Restrict)
+  region           Region?     @relation(fields: [regionId], references: [id], onDelete: Restrict)
+
+  @@map("profiles")
+}
+
+model AccountCapability {
+  id         String     @id @default(uuid()) @db.Uuid
+  accountId  String     @map("account_id") @db.Uuid
+  capability Capability
+  account    Account    @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@unique([accountId, capability])
+  @@map("account_capabilities")
+}
+
+model Game {
+  id            String        @id @default(uuid()) @db.Uuid
+  name          String
+  slug          String        @unique
+  logoAssetId   String?       @map("logo_asset_id") @db.Uuid
+  bannerAssetId String?       @map("banner_asset_id") @db.Uuid
+  supportsRoles Boolean       @default(false) @map("supports_roles")
+  status        EntityStatus  @default(ACTIVE)
+  sortOrder     Int           @default(0) @map("sort_order")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+  roles         GameRole[]
+  profiles      GameProfile[]
+  teams         Team[]
+  seasons       Season[]
+  tournaments   Tournament[]
+  tiers         Tier[]
+  teamMembers   TeamMember[]
+  challenges    Challenge[]
+
+  @@map("games")
+}
+
+model GameRole {
+  id                String        @id @default(uuid()) @db.Uuid
+  gameId            String        @map("game_id") @db.Uuid
+  name              String
+  slug              String
+  sortOrder         Int           @default(0) @map("sort_order")
+  isActive          Boolean       @default(true) @map("is_active")
+  game              Game          @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  primaryProfiles   GameProfile[] @relation("primary_role")
+  secondaryProfiles GameProfile[] @relation("secondary_role")
+
+  @@unique([gameId, slug])
+  @@map("game_roles")
+}
+
+model Tier {
+  id          String        @id @default(uuid()) @db.Uuid
+  gameId      String?       @map("game_id") @db.Uuid
+  name        String
+  code        String
+  rankOrder   Int           @map("rank_order")
+  minimumCp   Int           @map("minimum_cp")
+  maximumCp   Int?          @map("maximum_cp")
+  visualToken String        @map("visual_token")
+  isActive    Boolean       @default(true) @map("is_active")
+  game        Game?         @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  profiles    GameProfile[]
+  teams       Team[]
+  minEvents   Tournament[]  @relation("min_tier")
+  maxEvents   Tournament[]  @relation("max_tier")
+
+  @@unique([gameId, code])
+  @@map("tiers")
+}
+
+model GameProfile {
+  id                      String                   @id @default(uuid()) @db.Uuid
+  accountId               String                   @map("account_id") @db.Uuid
+  gameId                  String                   @map("game_id") @db.Uuid
+  ign                     String
+  gameUid                 String?                  @map("game_uid")
+  gameUidPublic           Boolean                  @default(false) @map("game_uid_public")
+  primaryRoleId           String?                  @map("primary_role_id") @db.Uuid
+  secondaryRoleId         String?                  @map("secondary_role_id") @db.Uuid
+  openToTeam              Boolean                  @default(false) @map("open_to_team")
+  competitiveCpCached     Int                      @default(0) @map("competitive_cp_cached")
+  currentTierId           String?                  @map("current_tier_id") @db.Uuid
+  currentRankCached       Int?                     @map("current_rank_cached")
+  status                  EntityStatus             @default(ACTIVE)
+  createdAt               DateTime                 @default(now()) @map("created_at")
+  updatedAt               DateTime                 @updatedAt @map("updated_at")
+  account                 Account                  @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  game                    Game                     @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  primaryRole             GameRole?                @relation("primary_role", fields: [primaryRoleId], references: [id], onDelete: Restrict)
+  secondaryRole           GameRole?                @relation("secondary_role", fields: [secondaryRoleId], references: [id], onDelete: Restrict)
+  currentTier             Tier?                    @relation(fields: [currentTierId], references: [id], onDelete: Restrict)
+  tournamentRegistrations TournamentRegistration[]
+  rosterMembers           TournamentRosterMember[]
+
+  @@unique([accountId, gameId])
+  @@index([accountId])
+  @@index([gameId])
+  @@index([currentTierId])
+  @@index([openToTeam])
+  @@map("game_profiles")
+}
+
+model Team {
+  id                      String                   @id @default(uuid()) @db.Uuid
+  gameId                  String                   @map("game_id") @db.Uuid
+  regionId                String                   @map("region_id") @db.Uuid
+  name                    String
+  normalizedName          String                   @map("normalized_name")
+  slug                    String
+  leaderAccountId         String                   @map("leader_account_id") @db.Uuid
+  status                  TeamStatus               @default(PENDING)
+  competitiveCpCached     Int                      @default(0) @map("competitive_cp_cached")
+  currentTierId           String?                  @map("current_tier_id") @db.Uuid
+  approvedBy              String?                  @map("approved_by") @db.Uuid
+  approvedAt              DateTime?                @map("approved_at")
+  createdAt               DateTime                 @default(now()) @map("created_at")
+  updatedAt               DateTime                 @updatedAt @map("updated_at")
+  game                    Game                     @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  region                  Region                   @relation(fields: [regionId], references: [id], onDelete: Restrict)
+  leader                  Account                  @relation("team_leader", fields: [leaderAccountId], references: [id], onDelete: Restrict)
+  currentTier             Tier?                    @relation(fields: [currentTierId], references: [id], onDelete: Restrict)
+  members                 TeamMember[]
+  tournamentRegistrations TournamentRegistration[]
+  applications            TeamApplication[]
+  invitations             TeamInvitation[]
+
+  @@unique([gameId, regionId, normalizedName])
+  @@index([gameId, regionId, status])
+  @@index([currentTierId])
+  @@map("teams")
+}
+
+model TeamMember {
+  id        String           @id @default(uuid()) @db.Uuid
+  teamId    String           @map("team_id") @db.Uuid
+  accountId String           @map("account_id") @db.Uuid
+  gameId    String           @map("game_id") @db.Uuid
+  role      TeamRole         @default(MEMBER)
+  status    MembershipStatus @default(ACTIVE)
+  joinedAt  DateTime         @default(now()) @map("joined_at")
+  leftAt    DateTime?        @map("left_at")
+  team      Team             @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  account   Account          @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  game      Game             @relation(fields: [gameId], references: [id], onDelete: Restrict)
+
+  @@unique([teamId, accountId])
+  @@index([accountId, gameId, status])
+  @@index([teamId])
+  @@map("team_members")
+}
+
+model Season {
+  id               String       @id @default(uuid()) @db.Uuid
+  name             String
+  gameId           String       @map("game_id") @db.Uuid
+  regionId         String       @map("region_id") @db.Uuid
+  competitionScope SeasonScope  @map("competition_scope")
+  startAt          DateTime     @map("start_at")
+  endAt            DateTime     @map("end_at")
+  status           SeasonStatus @default(DRAFT)
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+  game             Game         @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  region           Region       @relation(fields: [regionId], references: [id], onDelete: Restrict)
+  tournaments      Tournament[]
+
+  @@index([gameId, regionId, status])
+  @@map("seasons")
+}
+
+model Tournament {
+  id                            String                   @id @default(uuid()) @db.Uuid
+  organizerAccountId            String                   @map("organizer_account_id") @db.Uuid
+  gameId                        String                   @map("game_id") @db.Uuid
+  regionId                      String                   @map("region_id") @db.Uuid
+  seasonId                      String?                  @map("season_id") @db.Uuid
+  name                          String
+  slug                          String                   @unique
+  description                   String
+  competitionType               CompetitionType          @map("competition_type")
+  startAt                       DateTime                 @map("start_at")
+  registrationOpenAt            DateTime                 @map("registration_open_at")
+  registrationCloseAt           DateTime                 @map("registration_close_at")
+  maxParticipants               Int                      @map("max_participants")
+  entryFee                      Decimal                  @default(0) @map("entry_fee") @db.Decimal(18, 2)
+  prizePool                     Decimal                  @default(0) @map("prize_pool") @db.Decimal(18, 2)
+  platformFeePercentageSnapshot Decimal?                 @map("platform_fee_percentage_snapshot") @db.Decimal(5, 2)
+  platformFeeAmount             Decimal?                 @map("platform_fee_amount") @db.Decimal(18, 2)
+  tierMode                      TierMode                 @map("tier_mode")
+  minTierId                     String?                  @map("min_tier_id") @db.Uuid
+  maxTierId                     String?                  @map("max_tier_id") @db.Uuid
+  minimumCp                     Int?                     @map("minimum_cp")
+  maximumCp                     Int?                     @map("maximum_cp")
+  minRoster                     Int?                     @map("min_roster")
+  maxRoster                     Int?                     @map("max_roster")
+  mainPlayerCount               Int?                     @map("main_player_count")
+  substituteCount               Int?                     @map("substitute_count")
+  status                        TournamentStatus         @default(DRAFT)
+  prizeVerificationStatus       PrizeStatus              @default(NOT_REQUIRED) @map("prize_verification_status")
+  isFeatured                    Boolean                  @default(false) @map("is_featured")
+  publishedAt                   DateTime?                @map("published_at")
+  approvedAt                    DateTime?                @map("approved_at")
+  approvedBy                    String?                  @map("approved_by") @db.Uuid
+  organizerFeedback             String?                  @map("organizer_feedback")
+  internalAdminNote             String?                  @map("internal_admin_note")
+  createdAt                     DateTime                 @default(now()) @map("created_at")
+  updatedAt                     DateTime                 @updatedAt @map("updated_at")
+  organizer                     Account                  @relation("tournament_organizer", fields: [organizerAccountId], references: [id], onDelete: Restrict)
+  game                          Game                     @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  region                        Region                   @relation(fields: [regionId], references: [id], onDelete: Restrict)
+  season                        Season?                  @relation(fields: [seasonId], references: [id], onDelete: Restrict)
+  minTier                       Tier?                    @relation("min_tier", fields: [minTierId], references: [id], onDelete: Restrict)
+  maxTier                       Tier?                    @relation("max_tier", fields: [maxTierId], references: [id], onDelete: Restrict)
+  registrations                 TournamentRegistration[]
+  sponsorPlacements             SponsorPlacement[]
+  feeRecord                     TournamentFeeRecord?
+
+  @@index([gameId, regionId, status, startAt])
+  @@index([registrationCloseAt])
+  @@index([isFeatured])
+  @@map("tournaments")
+}
+
+model TournamentRegistration {
+  id               String             @id @default(uuid()) @db.Uuid
+  tournamentId     String             @map("tournament_id") @db.Uuid
+  accountId        String?            @map("account_id") @db.Uuid
+  gameProfileId    String?            @map("game_profile_id") @db.Uuid
+  teamId           String?            @map("team_id") @db.Uuid
+  registeredBy     String             @map("registered_by") @db.Uuid
+  status           RegistrationStatus @default(DRAFT)
+  paymentStatus    PaymentStatus      @default(NOT_REQUIRED) @map("payment_status")
+  paymentExpiresAt DateTime?          @map("payment_expires_at")
+  registeredAt     DateTime           @default(now()) @map("registered_at")
+  confirmedAt      DateTime?          @map("confirmed_at")
+  tournament       Tournament         @relation(fields: [tournamentId], references: [id], onDelete: Restrict)
+  account          Account?           @relation("registration_account", fields: [accountId], references: [id], onDelete: Restrict)
+  gameProfile      GameProfile?       @relation(fields: [gameProfileId], references: [id], onDelete: Restrict)
+  team             Team?              @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  registeredByUser Account            @relation("registration_actor", fields: [registeredBy], references: [id], onDelete: Restrict)
+  tournamentRoster TournamentRoster?
+
+  @@index([tournamentId, status])
+  @@index([accountId])
+  @@index([gameProfileId])
+  @@index([teamId])
+  @@index([paymentStatus])
+  @@map("tournament_registrations")
+}
+
+model TeamApplication {
+  id        String        @id @default(uuid()) @db.Uuid
+  teamId    String        @map("team_id") @db.Uuid
+  accountId String        @map("account_id") @db.Uuid
+  status    RequestStatus @default(PENDING)
+  createdAt DateTime      @default(now()) @map("created_at")
+  team      Team          @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  account   Account       @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@unique([teamId, accountId])
+  @@map("team_applications")
+}
+
+model TeamInvitation {
+  id        String        @id @default(uuid()) @db.Uuid
+  teamId    String        @map("team_id") @db.Uuid
+  accountId String        @map("account_id") @db.Uuid
+  invitedBy String        @map("invited_by") @db.Uuid
+  status    RequestStatus @default(PENDING)
+  createdAt DateTime      @default(now()) @map("created_at")
+  team      Team          @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  account   Account       @relation("team_invitation_target", fields: [accountId], references: [id], onDelete: Restrict)
+  inviter   Account       @relation("team_invitation_actor", fields: [invitedBy], references: [id], onDelete: Restrict)
+
+  @@unique([teamId, accountId])
+  @@map("team_invitations")
+}
+
+model TournamentRoster {
+  id             String                   @id @default(uuid()) @db.Uuid
+  registrationId String                   @map("registration_id") @db.Uuid
+  createdAt      DateTime                 @default(now()) @map("created_at")
+  registration   TournamentRegistration   @relation(fields: [registrationId], references: [id], onDelete: Restrict)
+  members        TournamentRosterMember[]
+
+  @@unique([registrationId])
+  @@map("tournament_rosters")
+}
+
+model TournamentRosterMember {
+  id            String           @id @default(uuid()) @db.Uuid
+  rosterId      String           @map("roster_id") @db.Uuid
+  gameProfileId String           @map("game_profile_id") @db.Uuid
+  rosterType    RosterType       @map("roster_type")
+  played        Boolean          @default(false)
+  roster        TournamentRoster @relation(fields: [rosterId], references: [id], onDelete: Restrict)
+  gameProfile   GameProfile      @relation(fields: [gameProfileId], references: [id], onDelete: Restrict)
+
+  @@unique([rosterId, gameProfileId])
+  @@map("tournament_roster_members")
+}
+
+model Challenge {
+  id                  String        @id @default(uuid()) @db.Uuid
+  challengerAccountId String        @map("challenger_account_id") @db.Uuid
+  challengedAccountId String        @map("challenged_account_id") @db.Uuid
+  gameId              String        @map("game_id") @db.Uuid
+  status              RequestStatus @default(PENDING)
+  createdAt           DateTime      @default(now()) @map("created_at")
+  respondedAt         DateTime?     @map("responded_at")
+  challenger          Account       @relation("challenge_sender", fields: [challengerAccountId], references: [id], onDelete: Restrict)
+  challenged          Account       @relation("challenge_recipient", fields: [challengedAccountId], references: [id], onDelete: Restrict)
+  game                Game          @relation(fields: [gameId], references: [id], onDelete: Restrict)
+
+  @@index([challengedAccountId, status])
+  @@map("challenges")
+}
+
+model Notification {
+  id         String    @id @default(uuid()) @db.Uuid
+  accountId  String    @map("account_id") @db.Uuid
+  type       String
+  title      String
+  body       String
+  entityType String?   @map("entity_type")
+  entityId   String?   @map("entity_id") @db.Uuid
+  actionUrl  String?   @map("action_url")
+  readAt     DateTime? @map("read_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  account    Account   @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@index([accountId, readAt, createdAt])
+  @@map("notifications")
+}
+
+model Sponsor {
+  id         String             @id @default(uuid()) @db.Uuid
+  name       String             @unique
+  status     EntityStatus       @default(ACTIVE)
+  placements SponsorPlacement[]
+
+  @@map("sponsors")
+}
+
+model SponsorPlacement {
+  id            String      @id @default(uuid()) @db.Uuid
+  sponsorId     String      @map("sponsor_id") @db.Uuid
+  placementType String      @map("placement_type")
+  tournamentId  String?     @map("tournament_id") @db.Uuid
+  regionId      String?     @map("region_id") @db.Uuid
+  startAt       DateTime    @map("start_at")
+  endAt         DateTime    @map("end_at")
+  isActive      Boolean     @default(true) @map("is_active")
+  sponsor       Sponsor     @relation(fields: [sponsorId], references: [id], onDelete: Restrict)
+  tournament    Tournament? @relation(fields: [tournamentId], references: [id], onDelete: Restrict)
+  region        Region?     @relation(fields: [regionId], references: [id], onDelete: Restrict)
+
+  @@index([placementType, regionId, tournamentId, isActive])
+  @@map("sponsor_placements")
+}
+
+model PlatformFeeConfig {
+  id         String   @id @default(uuid()) @db.Uuid
+  percentage Decimal  @db.Decimal(5, 2)
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("platform_fee_configs")
+}
+
+model TournamentFeeRecord {
+  id                 String     @id @default(uuid()) @db.Uuid
+  tournamentId       String     @unique @map("tournament_id") @db.Uuid
+  percentageSnapshot Decimal    @map("percentage_snapshot") @db.Decimal(5, 2)
+  prizePoolSnapshot  Decimal    @map("prize_pool_snapshot") @db.Decimal(18, 2)
+  feeAmount          Decimal    @map("fee_amount") @db.Decimal(18, 2)
+  tournament         Tournament @relation(fields: [tournamentId], references: [id], onDelete: Restrict)
+
+  @@map("tournament_fee_records")
+}
+
+model AuditLog {
+  id             String   @id @default(uuid()) @db.Uuid
+  actorAccountId String?  @map("actor_account_id") @db.Uuid
+  action         String
+  entityType     String   @map("entity_type")
+  entityId       String   @map("entity_id") @db.Uuid
+  beforeData     Json?    @map("before_data")
+  afterData      Json?    @map("after_data")
+  reason         String?
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@map("audit_logs")
+}
