@@ -40,7 +40,7 @@ tmp/
 temp/
 debug/
 screenshots/
-prisma-validation.txt
+**/prisma-validation.txt
 
 # env files (examples are safe to commit)
 .env
