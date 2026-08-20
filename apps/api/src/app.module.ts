@@ -12,6 +12,10 @@ import { AuthService } from './auth.service';
 import { AuthContextService } from './auth-context.service';
 import { AdminController } from './admin.controller';
 import { AdminService } from './admin.service';
+import { OrganizerController } from './organizer.controller';
+import { OrganizerService } from './organizer.service';
+import { MediaController } from './media.controller';
+import { MediaService } from './media.service';
 
 @Module({
   imports: [],
@@ -21,6 +25,8 @@ import { AdminService } from './admin.service';
     ReadModelsController,
     AuthController,
     AdminController,
+    OrganizerController,
+    MediaController,
   ],
   providers: [
     AppService,
@@ -31,6 +37,8 @@ import { AdminService } from './admin.service';
     AuthService,
     AuthContextService,
     AdminService,
+    OrganizerService,
+    MediaService,
   ],
 })
 export class AppModule {}

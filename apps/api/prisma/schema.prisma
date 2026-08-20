@@ -239,6 +239,8 @@ model MediaAsset {
   createdAt      DateTime        @default(now()) @map("created_at")
   owner          Account?        @relation(fields: [ownerAccountId], references: [id], onDelete: Restrict)
   profiles       Profile[]
+  bannerFor      Tournament[]    @relation("tournament_banner")
+  posterFor      Tournament[]    @relation("tournament_poster")
 
   @@map("media_assets")
 }
@@ -476,6 +478,8 @@ model Tournament {
   substituteCount               Int?                     @map("substitute_count")
   status                        TournamentStatus         @default(DRAFT)
   prizeVerificationStatus       PrizeStatus              @default(NOT_REQUIRED) @map("prize_verification_status")
+  bannerMediaId                 String?                  @map("banner_media_id") @db.Uuid
+  posterMediaId                 String?                  @map("poster_media_id") @db.Uuid
   isFeatured                    Boolean                  @default(false) @map("is_featured")
   publishedAt                   DateTime?                @map("published_at")
   approvedAt                    DateTime?                @map("approved_at")
@@ -493,10 +497,14 @@ model Tournament {
   registrations                 TournamentRegistration[]
   sponsorPlacements             SponsorPlacement[]
   feeRecord                     TournamentFeeRecord?
+  bannerMedia                   MediaAsset?              @relation("tournament_banner", fields: [bannerMediaId], references: [id], onDelete: Restrict)
+  posterMedia                   MediaAsset?              @relation("tournament_poster", fields: [posterMediaId], references: [id], onDelete: Restrict)
 
   @@index([gameId, regionId, status, startAt])
   @@index([registrationCloseAt])
   @@index([isFeatured])
+  @@index([bannerMediaId])
+  @@index([posterMediaId])
   @@map("tournaments")
 }
 
@@ -519,6 +527,7 @@ model TournamentRegistration {
   registeredByUser Account            @relation("registration_actor", fields: [registeredBy], references: [id], onDelete: Restrict)
   tournamentRoster TournamentRoster?
 
+  @@unique([tournamentId, accountId])
   @@index([tournamentId, status])
   @@index([accountId])
   @@index([gameProfileId])

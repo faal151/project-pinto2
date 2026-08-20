@@ -45,7 +45,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
       setState("success");
       const player = viewer.account.capabilities.includes("PLAYER");
       const admin = viewer.account.adminRoles.some((role) => role.scopeType === "GLOBAL");
-      const next = admin ? "/admin" : player ? (viewer.gameProfiles.length ? "/player" : "/onboarding/player") : "/organizer";
+      const returnTo = new URLSearchParams(window.location.search).get("returnTo");
+      const safeReturnTo = returnTo?.startsWith("/") && !returnTo.startsWith("//") ? returnTo : null;
+      const next = safeReturnTo && player ? safeReturnTo : admin ? "/admin" : player ? (viewer.gameProfiles.length ? "/player" : "/onboarding/player") : "/organizer";
       setMessage(mode === "login" ? "Login berhasil." : "Account berhasil dibuat.");
       window.setTimeout(() => router.push(next), 600);
     } catch (cause) {

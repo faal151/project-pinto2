@@ -36,6 +36,18 @@ export class ReadModelsController {
   ) {
     return { data: await this.read.tournamentDetail(slug) };
   }
+  @Post('tournaments/:slug/register') async register(
+    @Req() request: Request,
+    @Param('slug') slug: string,
+  ) {
+    this.context.assertCsrf(request);
+    return {
+      data: await this.read.registerSoloTournament(
+        await this.context.accountId(request),
+        slug,
+      ),
+    };
+  }
   @Get('player/home') async home(
     @Req() request: Request,
     @Query('gameId') gameId?: string,
@@ -44,6 +56,24 @@ export class ReadModelsController {
       data: await this.read.playerHome(
         await this.context.accountId(request, true),
         gameId,
+      ),
+    };
+  }
+  @Get('player/team') async team(
+    @Req() request: Request,
+    @Query('gameId') gameId?: string,
+  ) {
+    return {
+      data: await this.read.playerTeam(
+        await this.context.accountId(request),
+        gameId,
+      ),
+    };
+  }
+  @Get('player/registrations') async registrations(@Req() request: Request) {
+    return {
+      data: await this.read.playerRegistrations(
+        await this.context.accountId(request),
       ),
     };
   }

@@ -24,6 +24,7 @@
     "test:api-integration": "tsx prisma/api-integration-test.ts",
     "test:auth": "tsx prisma/auth-integration-test.ts",
     "test:admin": "tsx prisma/admin-integration-test.ts",
+    "test:organizer": "tsx prisma/organizer-integration-test.ts",
     "admin:promote": "tsx prisma/promote-admin.ts"
   },
   "dependencies": {

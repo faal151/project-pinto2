@@ -9,4 +9,4 @@ export function middleware(request: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/admin/:path*", "/organizer/:path*", "/player/:path*", "/onboarding/:path*"] };
+export const config = { matcher: ["/admin/:path*", "/organizer/:path*", "/player/:path*", "/onboarding/:path*", "/team/:path*", "/my-tournaments/:path*"] };
