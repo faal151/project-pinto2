@@ -32,17 +32,47 @@ export class ReadModelsController {
     return this.read.tournaments(query);
   }
   @Get('tournaments/:slug') async tournamentDetail(
+    @Req() request: Request,
     @Param('slug') slug: string,
   ) {
-    return { data: await this.read.tournamentDetail(slug) };
+    let accountId: string | null = null;
+    try {
+      accountId = await this.context.accountId(request);
+    } catch {
+      // Anonymous viewers still get the public tournament detail.
+    }
+    return { data: await this.read.tournamentDetail(slug, accountId) };
   }
   @Post('tournaments/:slug/register') async register(
     @Req() request: Request,
     @Param('slug') slug: string,
+    @Body()
+    body: {
+      teamId?: string;
+      mainGameProfileIds?: string[];
+      substituteGameProfileIds?: string[];
+    },
   ) {
     this.context.assertCsrf(request);
     return {
-      data: await this.read.registerSoloTournament(
+      data: body.teamId
+        ? await this.read.registerSquadTournament(
+            await this.context.accountId(request),
+            slug,
+            body,
+          )
+        : await this.read.registerSoloTournament(
+            await this.context.accountId(request),
+            slug,
+          ),
+    };
+  }
+  @Get('tournaments/:slug/squad-registration') async squadContext(
+    @Req() request: Request,
+    @Param('slug') slug: string,
+  ) {
+    return {
+      data: await this.read.squadRegistrationContext(
         await this.context.accountId(request),
         slug,
       ),

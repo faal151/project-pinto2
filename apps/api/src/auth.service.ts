@@ -21,26 +21,36 @@ export class AuthService {
     capability: Capability,
     userAgent?: string,
   ) {
+    const account = await this.createAccount(email, password, [capability]);
+    return { account, token: await this.createSession(account.id, userAgent) };
+  }
+  async createAccount(
+    email: string,
+    password: string,
+    capabilities: Capability[],
+  ) {
     const normalized = email.trim().toLowerCase();
     if (!/^\S+@\S+\.\S+$/.test(normalized) || password.length < 8)
       throw new UnauthorizedException('Invalid registration data.');
+    if (!capabilities.length)
+      throw new UnauthorizedException('At least one capability is required.');
     const exists = await this.prisma.account.findUnique({
       where: { email: normalized },
     });
     if (exists) throw new ConflictException('Email already registered.');
-    const account = await this.prisma.$transaction(async (tx) => {
+    return this.prisma.$transaction(async (tx) => {
       const created = await tx.account.create({
         data: {
           email: normalized,
           passwordHash: await argon2.hash(password, { type: argon2.argon2id }),
+          capabilities: {
+            create: capabilities.map((capability) => ({ capability })),
+          },
         },
-      });
-      await tx.accountCapability.create({
-        data: { accountId: created.id, capability },
+        include: { capabilities: true },
       });
       return created;
     });
-    return { account, token: await this.createSession(account.id, userAgent) };
   }
   async login(email: string, password: string, userAgent?: string) {
     const account = await this.prisma.account.findUnique({

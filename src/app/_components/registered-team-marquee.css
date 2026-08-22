@@ -1,0 +1,66 @@
+/* Registered teams marquee — PINTOO dark / neon / glass, premium strip */
+.rtm{position:relative;overflow:hidden;margin-top:26px;padding:20px 22px 24px;isolation:isolate}
+
+/* aurora atmosphere — behind content */
+.rtm-aurora{position:absolute;z-index:-1;border-radius:50%;filter:blur(70px);opacity:.5;pointer-events:none}
+.rtm-aurora-red{left:-90px;top:-60px;width:300px;height:220px;background:radial-gradient(circle,rgba(238,23,50,.4),transparent 65%)}
+.rtm-aurora-cyan{right:-80px;bottom:-80px;width:320px;height:230px;background:radial-gradient(circle,rgba(92,205,246,.28),transparent 65%)}
+.rtm-aurora-core{left:50%;top:40%;transform:translateX(-50%);width:min(420px,70%);height:140px;background:radial-gradient(ellipse,rgba(89,66,213,.16),transparent 70%);opacity:.9}
+
+.rtm-heading{display:flex;align-items:center;gap:9px;margin:0 0 6px;color:var(--cyan);font-size:11px;font-weight:900;letter-spacing:.18em;text-transform:uppercase;text-shadow:0 0 14px rgba(92,205,246,.35)}
+.rtm-heading i{width:18px;height:2px;background:var(--red);box-shadow:0 0 10px rgba(241,38,58,.8)}
+.rtm-heading small{margin-left:auto;color:var(--muted);font-size:9px;letter-spacing:.14em}
+.rtm-subtitle{margin:0 0 16px;color:var(--muted);font-size:11px;line-height:1.5}
+
+/* feature strip surface */
+.rtm-panel{position:relative;border:1px solid rgba(255,255,255,.09);border-radius:6px;background:linear-gradient(180deg,rgba(10,10,15,.55),rgba(13,13,19,.75));backdrop-filter:blur(6px)}
+.rtm-viewport{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+
+.rtm-track{display:flex;width:max-content;gap:14px;padding:16px 7px;animation:rtm-marquee var(--rtm-duration,30s) linear infinite;will-change:transform}
+.rtm-track:hover{animation-play-state:paused}
+
+@keyframes rtm-marquee{
+  from{transform:translate3d(0,0,0)}
+  to{transform:translate3d(-50%,0,0)}
+}
+
+.rtm-chip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;flex:0 0 auto;width:136px;padding:16px 12px 13px;border:1px solid rgba(255,255,255,.1);border-radius:8px;background:linear-gradient(160deg,rgba(26,26,35,.78),rgba(13,13,19,.88));box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 4px 14px rgba(0,0,0,.35);transition:border-color .25s ease,box-shadow .25s ease,transform .25s ease}
+.rtm-chip:hover{border-color:rgba(92,205,246,.55);transform:translateY(-3px);box-shadow:0 0 20px rgba(92,205,246,.22),0 10px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07)}
+.rtm-chip:hover .rtm-name{color:var(--cream)}
+
+.rtm-logo-frame{display:grid;place-items:center;width:88px;height:88px;border-radius:6px;border:1px solid rgba(255,255,255,.07);background:
+  radial-gradient(circle at 50% 30%,rgba(255,255,255,.06),transparent 60%),rgba(0,0,0,.38);overflow:hidden}
+.rtm-logo{display:block;width:100%;height:100%;object-fit:contain;padding:6px}
+.rtm-chip:hover .rtm-logo{filter:drop-shadow(0 0 8px rgba(92,205,246,.35))}
+.rtm-logo-fallback{display:grid;place-items:center;color:#ff8a95;font-size:26px;font-weight:900;letter-spacing:.04em;text-shadow:0 0 16px rgba(241,38,58,.5)}
+
+.rtm-name{max-width:116px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c9c5cc;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;transition:color .25s ease}
+
+@media (prefers-reduced-motion:reduce){
+  .rtm-track{animation:none}
+}
+
+@media (max-width:1024px){
+  .rtm-chip{width:124px}
+  .rtm-logo-frame{width:76px;height:76px}
+  .rtm-logo-fallback{font-size:22px}
+}
+
+@media (max-width:768px){
+  .rtm{padding:17px 16px 19px;margin-top:22px}
+  .rtm-panel{border-radius:5px}
+  .rtm-chip{width:108px;padding:13px 10px 11px;gap:7px}
+  .rtm-logo-frame{width:64px;height:64px}
+  .rtm-name{max-width:94px;font-size:9px}
+}
+
+@media (max-width:390px){
+  .rtm{padding:15px 13px 17px;margin-top:20px}
+  .rtm-track{gap:11px;padding:13px 6px}
+  .rtm-chip{width:100px;padding:12px 9px 10px}
+  .rtm-logo-frame{width:56px;height:56px}
+  .rtm-logo{padding:4px}
+  .rtm-logo-fallback{font-size:19px}
+  .rtm-name{max-width:86px}
+  .rtm-heading{flex-wrap:wrap}
+}

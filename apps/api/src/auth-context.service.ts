@@ -59,6 +59,23 @@ export class AuthContextService {
       throw new ForbiddenException(`${capability} capability required.`);
     return accountId;
   }
+  async requireAnyCapability(
+    request: Request,
+    ...capabilities: Array<'PLAYER' | 'ORGANIZER'>
+  ) {
+    const accountId = await this.accountId(request);
+    const viewer = await this.auth.accountFromToken(
+      typeof request.cookies?.pintoo_session === 'string'
+        ? request.cookies.pintoo_session
+        : undefined,
+    );
+    const owned = viewer?.account.capabilities.map((item) => item.capability);
+    if (!owned?.some((capability) => capabilities.includes(capability)))
+      throw new ForbiddenException(
+        `${capabilities.join(' or ')} capability required.`,
+      );
+    return accountId;
+  }
   assertCsrf(request: Request) {
     const cookie =
       typeof request.cookies?.pintoo_csrf === 'string'

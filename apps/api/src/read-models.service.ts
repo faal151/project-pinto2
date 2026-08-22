@@ -1,7 +1,4 @@
 import {
-  BadRequestException,
-  ConflictException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -14,6 +11,8 @@ import {
 } from '@prisma/client';
 import { PrismaService } from './prisma.service';
 import { DomainInvariantsService } from './domain-invariants.service';
+import { TournamentRegistrationService } from './tournament-registration.service';
+import { MediaService } from './media.service';
 
 const publicStatuses: TournamentStatus[] = [
   TournamentStatus.PUBLISHED,
@@ -27,6 +26,8 @@ export class ReadModelsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly invariants: DomainInvariantsService,
+    private readonly registrations: TournamentRegistrationService,
+    private readonly media: MediaService,
   ) {}
   async games() {
     const games = await this.prisma.game.findMany({
@@ -89,6 +90,13 @@ export class ReadModelsService {
     region: { id: string; name: string; slug: string };
     minTier: { id: string; name: string; code: string } | null;
     maxTier: { id: string; name: string; code: string } | null;
+    organizer?: {
+      email?: string;
+      profile: {
+        displayName: string | null;
+        avatarAssetId: string | null;
+      } | null;
+    } | null;
     bannerMediaId?: string | null;
     posterMediaId?: string | null;
     _count?: { registrations: number };
@@ -99,6 +107,10 @@ export class ReadModelsService {
       name: t.name,
       game: t.game,
       region: t.region,
+      organizerName: t.organizer?.profile?.displayName ?? null,
+      organizerLogoUrl: t.organizer?.profile?.avatarAssetId
+        ? `/media/${t.organizer.profile.avatarAssetId}`
+        : null,
       artwork: t.posterMediaId ? `/media/${t.posterMediaId}` : null,
       posterUrl: t.posterMediaId ? `/media/${t.posterMediaId}` : null,
       bannerUrl: t.bannerMediaId ? `/media/${t.bannerMediaId}` : null,
@@ -134,6 +146,11 @@ export class ReadModelsService {
         region: { select: { id: true, name: true, slug: true } },
         minTier: { select: { id: true, name: true, code: true } },
         maxTier: { select: { id: true, name: true, code: true } },
+        organizer: {
+          select: {
+            profile: { select: { displayName: true, avatarAssetId: true } },
+          },
+        },
         _count: { select: { registrations: true } },
       },
       orderBy: { startAt: 'asc' },
@@ -201,7 +218,7 @@ export class ReadModelsService {
       meta: { nextCursor: null },
     };
   }
-  async tournamentDetail(slug: string) {
+  async tournamentDetail(slug: string, viewerAccountId?: string | null) {
     const tournament = await this.prisma.tournament.findFirst({
       where: {
         slug,
@@ -217,11 +234,33 @@ export class ReadModelsService {
         season: { select: { id: true, name: true } },
         minTier: { select: { id: true, name: true, code: true } },
         maxTier: { select: { id: true, name: true, code: true } },
-        organizer: { select: { profile: { select: { displayName: true } } } },
+        organizer: {
+          select: {
+            profile: { select: { displayName: true, avatarAssetId: true } },
+          },
+        },
         _count: { select: { registrations: true } },
       },
     });
     if (!tournament) throw new NotFoundException('Tournament not found.');
+    const registeredTeams = await this.prisma.tournamentRegistration.findMany({
+      where: {
+        tournamentId: tournament.id,
+        teamId: { not: null },
+        status: { in: ['CONFIRMED', 'PAYMENT_CONFIRMED'] },
+      },
+      orderBy: { registeredAt: 'asc' },
+      take: 30,
+      select: {
+        team: {
+          select: {
+            id: true,
+            name: true,
+            logoMediaId: true,
+          },
+        },
+      },
+    });
     const sponsors = await this.prisma.sponsorPlacement.findMany({
       where: {
         tournamentId: tournament.id,
@@ -239,8 +278,10 @@ export class ReadModelsService {
       game: tournament.game,
       region: tournament.region,
       organizer: {
-        displayName:
-          tournament.organizer.profile?.displayName ?? 'PINTOO Organizer',
+        displayName: tournament.organizer?.profile?.displayName ?? null,
+        logoUrl: tournament.organizer?.profile?.avatarAssetId
+          ? `/media/${tournament.organizer.profile.avatarAssetId}`
+          : null,
       },
       season: tournament.season,
       description: tournament.description,
@@ -292,7 +333,42 @@ export class ReadModelsService {
         ? `/media/${tournament.bannerMediaId}`
         : null,
       rules: tournament.description,
+      registeredTeamsPreview: registeredTeams
+        .filter((registration) => registration.team)
+        .map((registration) => ({
+          id: registration.team!.id,
+          name: registration.team!.name,
+          logoUrl: this.media.url(registration.team!.logoMediaId),
+        })),
       sponsors,
+      myRegistration: viewerAccountId
+        ? await (async () => {
+            const mine = await this.prisma.tournamentRegistration.findFirst({
+              where: {
+                tournamentId: tournament.id,
+                OR: [
+                  { accountId: viewerAccountId },
+                  {
+                    team: {
+                      members: {
+                        some: { accountId: viewerAccountId, status: 'ACTIVE' },
+                      },
+                    },
+                  },
+                ],
+              },
+              include: { team: { select: { name: true } } },
+            });
+            return mine
+              ? {
+                  id: mine.id,
+                  status: mine.status,
+                  paymentStatus: mine.paymentStatus,
+                  teamName: mine.team?.name ?? null,
+                }
+              : null;
+          })()
+        : null,
     };
   }
   async playerHome(accountId: string, gameId?: string) {
@@ -344,6 +420,7 @@ export class ReadModelsService {
         ? {
             id: teamMember.team.id,
             name: teamMember.team.name,
+            status: teamMember.team.status,
             tier: teamMember.team.currentTier?.name ?? null,
             role: teamMember.role,
           }
@@ -420,6 +497,10 @@ export class ReadModelsService {
         ? {
             id: membership.team.id,
             name: membership.team.name,
+            status: membership.team.status,
+            logoUrl: membership.team.logoMediaId
+              ? `/media/${membership.team.logoMediaId}`
+              : null,
             game: membership.team.game,
             region: membership.team.region,
             tier: membership.team.currentTier?.name ?? null,
@@ -457,114 +538,123 @@ export class ReadModelsService {
     };
   }
   async registerSoloTournament(accountId: string, slug: string) {
-    return this.prisma.$transaction(
-      async (tx) => {
-        const tournament = await tx.tournament.findFirst({
-          where: {
-            slug,
-            status: 'PUBLISHED',
-            OR: [
-              { prizeVerificationStatus: PrizeStatus.VERIFIED },
-              { prizeVerificationStatus: PrizeStatus.NOT_REQUIRED },
-            ],
-          },
-          include: { minTier: true, maxTier: true, game: true },
-        });
-        const now = new Date();
-        if (
-          !tournament ||
-          tournament.registrationOpenAt > now ||
-          tournament.registrationCloseAt <= now
-        )
-          throw new NotFoundException('REGISTRATION CLOSED');
-        if (tournament.competitionType !== 'SOLO')
-          throw new BadRequestException('TEAM REGISTRATION COMING SOON');
-        const playerCapability = await tx.accountCapability.findUnique({
-          where: { accountId_capability: { accountId, capability: 'PLAYER' } },
-        });
-        if (!playerCapability)
-          throw new ForbiddenException('PLAYER CAPABILITY REQUIRED');
-        const profile = await tx.gameProfile.findUnique({
-          where: { accountId_gameId: { accountId, gameId: tournament.gameId } },
-          include: { primaryRole: true, currentTier: true },
-        });
-        if (!profile || profile.status !== 'ACTIVE')
-          throw new UnauthorizedException('NO GAME PROFILE FOR TOURNAMENT');
-        const player = await tx.profile.findUnique({ where: { accountId } });
-        if (!player?.displayName.trim())
-          throw new UnauthorizedException('PROFILE INCOMPLETE');
-        if (tournament.game.supportsRoles && !profile.primaryRoleId)
-          throw new UnauthorizedException('PROFILE INCOMPLETE');
-        if (
-          (tournament.minimumCp !== null &&
-            profile.competitiveCpCached < tournament.minimumCp) ||
-          (tournament.maximumCp !== null &&
-            profile.competitiveCpCached > tournament.maximumCp)
-        )
-          throw new UnauthorizedException('NOT ELIGIBLE');
-        if (
-          tournament.minTier &&
-          (!profile.currentTier ||
-            profile.currentTier.rankOrder < tournament.minTier.rankOrder)
-        )
-          throw new UnauthorizedException('NOT ELIGIBLE');
-        if (
-          tournament.maxTier &&
-          (!profile.currentTier ||
-            profile.currentTier.rankOrder > tournament.maxTier.rankOrder)
-        )
-          throw new UnauthorizedException('NOT ELIGIBLE');
-        const existing = await tx.tournamentRegistration.findUnique({
-          where: {
-            tournamentId_accountId: { tournamentId: tournament.id, accountId },
-          },
-        });
-        if (existing) throw new ConflictException('YOU ARE ALREADY REGISTERED');
-        const used = await tx.tournamentRegistration.count({
-          where: {
-            tournamentId: tournament.id,
-            status: { notIn: ['CANCELLED', 'REJECTED'] },
-          },
-        });
-        if (used >= tournament.maxParticipants)
-          throw new ConflictException('TOURNAMENT FULL');
-        const paid = tournament.entryFee.greaterThan(0);
-        const registration = await tx.tournamentRegistration.create({
-          data: {
-            tournamentId: tournament.id,
-            accountId,
-            gameProfileId: profile.id,
-            registeredBy: accountId,
-            status: paid ? 'PENDING_PAYMENT' : 'CONFIRMED',
-            paymentStatus: paid ? 'PENDING' : 'NOT_REQUIRED',
-            paymentExpiresAt: paid
-              ? new Date(Date.now() + 24 * 60 * 60 * 1000)
-              : null,
-          },
-        });
-        return {
-          id: registration.id,
-          tournament: { slug: tournament.slug, name: tournament.name },
-          ign: profile.ign,
-          game: tournament.game.name,
-          status: registration.status,
-          paymentStatus: registration.paymentStatus,
-          registeredAt: registration.registeredAt,
-          paymentContact: paid
-            ? (process.env.PINTOO_ADMIN_WHATSAPP ?? null)
-            : null,
-        };
+    return this.registrations.registerSoloTournament(accountId, slug);
+  }
+  async squadRegistrationContext(accountId: string, slug: string) {
+    const tournament = await this.prisma.tournament.findFirst({
+      where: { slug, status: 'PUBLISHED' },
+      select: {
+        gameId: true,
+        competitionType: true,
+        minRoster: true,
+        maxRoster: true,
+        mainPlayerCount: true,
+        substituteCount: true,
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
+    });
+    if (!tournament || tournament.competitionType !== 'SQUAD')
+      throw new NotFoundException('SQUAD REGISTRATION UNAVAILABLE');
+    const membership = await this.prisma.teamMember.findFirst({
+      where: {
+        accountId,
+        gameId: tournament.gameId,
+        status: 'ACTIVE',
+        role: 'LEADER',
+        team: { status: 'APPROVED' },
+      },
+      include: {
+        team: {
+          include: {
+            members: {
+              where: { status: 'ACTIVE', gameId: tournament.gameId },
+              include: {
+                account: {
+                  include: {
+                    gameProfiles: {
+                      where: { gameId: tournament.gameId, status: 'ACTIVE' },
+                      include: { primaryRole: true, currentTier: true },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!membership) {
+      const memberOnly = await this.prisma.teamMember.findFirst({
+        where: {
+          accountId,
+          gameId: tournament.gameId,
+          status: 'ACTIVE',
+          team: { status: 'APPROVED' },
+        },
+      });
+      return {
+        leader: false,
+        memberOnly: Boolean(memberOnly),
+        message: memberOnly ? 'TEAM LEADER REQUIRED' : 'APPROVED TEAM REQUIRED',
+        roster: null,
+        team: null,
+      };
+    }
+    return {
+      leader: true,
+      memberOnly: false,
+      message: null,
+      roster: {
+        minRoster: tournament.minRoster,
+        maxRoster: tournament.maxRoster,
+        mainPlayerCount: tournament.mainPlayerCount,
+        substituteCount: tournament.substituteCount,
+      },
+      team: {
+        id: membership.team.id,
+        name: membership.team.name,
+        members: membership.team.members
+          .map((member) => {
+            const profile = member.account.gameProfiles[0];
+            return {
+              gameProfileId: profile?.id ?? null,
+              ign: profile?.ign ?? member.account.email,
+              role: profile?.primaryRole?.name ?? null,
+              tier: profile?.currentTier?.name ?? null,
+            };
+          })
+          .filter((member) => member.gameProfileId),
+      },
+    };
+  }
+  async registerSquadTournament(
+    accountId: string,
+    slug: string,
+    body: {
+      teamId?: string;
+      mainGameProfileIds?: string[];
+      substituteGameProfileIds?: string[];
+    },
+  ) {
+    return this.registrations.registerSquadTournament(accountId, slug, body);
   }
   async playerRegistrations(accountId: string) {
     const registrations = await this.prisma.tournamentRegistration.findMany({
-      where: { accountId },
+      where: {
+        OR: [
+          { accountId },
+          { team: { members: { some: { accountId, status: 'ACTIVE' } } } },
+        ],
+      },
       orderBy: { registeredAt: 'desc' },
       include: {
         tournament: { include: { game: { select: { name: true } } } },
         gameProfile: { select: { ign: true } },
+        team: { select: { name: true } },
+        tournamentRoster: {
+          include: {
+            members: { include: { gameProfile: { select: { ign: true } } } },
+          },
+        },
       },
     });
     return registrations.map((registration) => ({
@@ -576,6 +666,12 @@ export class ReadModelsService {
         startAt: registration.tournament.startAt,
       },
       ign: registration.gameProfile?.ign ?? null,
+      team: registration.team?.name ?? null,
+      roster:
+        registration.tournamentRoster?.members.map((member) => ({
+          ign: member.gameProfile.ign,
+          type: member.rosterType,
+        })) ?? [],
       status: registration.status,
       paymentStatus: registration.paymentStatus,
       registeredAt: registration.registeredAt,

@@ -1,12 +1,11 @@
-import { PrismaClient, CompetitionType, MembershipStatus, TeamRole, TournamentStatus, PrizeStatus, TierMode } from '@prisma/client';
-import { DomainInvariantsService } from '../src/domain-invariants.service';
+import { CompetitionType, MembershipStatus, TeamRole, TournamentStatus, PrizeStatus, TierMode } from '@prisma/client';
+import { cleanupFixtures, prisma, testUrl } from './test-db';
 import { PrismaService } from '../src/prisma.service';
-
-const prisma = new PrismaClient();
+import { DomainInvariantsService } from '../src/domain-invariants.service';
 async function rejects(name: string, run: () => Promise<unknown>) { try { await run(); throw new Error(`${name} was accepted`); } catch (error) { if (error instanceof Error && error.message.endsWith('was accepted')) throw error; } }
 async function main() {
   const player = await prisma.account.findUniqueOrThrow({ where: { email: 'dev.player@pintoo.local' } });
-  const servicePrisma = new PrismaService(); await servicePrisma.$connect(); const invariants = new DomainInvariantsService(servicePrisma);
+  const servicePrisma = new PrismaService({ datasources: { db: { url: testUrl } } }); await servicePrisma.$connect(); const invariants = new DomainInvariantsService(servicePrisma);
   const mlbb = await prisma.game.findUniqueOrThrow({ where: { slug: 'mobile-legends' } });
   const freeFire = await prisma.game.findUniqueOrThrow({ where: { slug: 'free-fire' } });
   const region = await prisma.region.findUniqueOrThrow({ where: { slug: 'aceh-tengah' } });
@@ -40,6 +39,7 @@ async function main() {
   const solo = await prisma.tournament.create({ data: { organizerAccountId: organizer.id, gameId: mlbb.id, regionId: region.id, name: `Integrity Solo ${Date.now()}`, slug: `integrity-solo-${Date.now()}`, description: 'valid', competitionType: CompetitionType.SOLO, startAt: new Date('2026-12-02'), registrationOpenAt: new Date('2026-10-01'), registrationCloseAt: new Date('2026-12-01'), maxParticipants: 8, entryFee: 0, prizePool: 1000000, tierMode: TierMode.OPEN } });
   await rejects('solo registration with team', () => invariants.validateRegistrationParticipant(solo.id, null, null, teamTwo.id));
   await servicePrisma.$disconnect();
+  await cleanupFixtures(prisma, { teamIds: [teamTwo.id, freeTeam.id], tournamentIds: [valid.id, solo.id] });
   console.log('Database integrity tests passed');
 }
 main().finally(() => prisma.$disconnect());

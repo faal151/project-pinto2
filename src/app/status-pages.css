@@ -1,0 +1,17 @@
+.status-page{position:relative;min-height:100svh;display:grid;place-items:center;overflow:hidden;padding:24px;background:radial-gradient(ellipse 70% 45% at 50% -10%,rgba(241,38,58,.16),transparent 60%),radial-gradient(circle at 88% 18%,rgba(92,205,246,.07),transparent 30%),radial-gradient(circle at 8% 82%,rgba(139,92,246,.07),transparent 30%),var(--ink)}
+.status-grid{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:64px 64px;mask-image:radial-gradient(ellipse 65% 55% at 50% 42%,#000 20%,transparent 75%)}
+.status-panel{position:relative;z-index:1;width:min(100%,560px);text-align:center;padding:clamp(32px,7vw,56px) clamp(20px,5vw,48px)}
+.status-code{margin:0;font-size:11px;font-weight:bold;letter-spacing:.34em;color:var(--muted)}
+.status-code b{color:var(--red)}
+.status-title{margin:14px 0 0;font-size:clamp(52px,13vw,96px);line-height:.85;letter-spacing:-.06em}
+.status-title em{font-style:normal;color:var(--red)}
+.status-feature{display:inline-flex;align-items:center;gap:8px;margin-top:22px;padding:7px 14px;border:1px solid rgba(241,38,58,.35);background:rgba(241,38,58,.08);font-size:10px;font-weight:bold;letter-spacing:.22em;color:#ff8b97}
+.status-copy{margin:18px auto 0;max-width:40ch;color:var(--muted);font-size:13px;line-height:1.65}
+.status-tag{margin-top:26px;font-size:9px;font-weight:bold;letter-spacing:.3em;color:#6f6f7a}
+.status-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:28px}
+.status-hud{position:absolute;width:22px;height:22px;border:1px solid rgba(241,38,58,.4)}
+.status-hud.tl{top:18px;left:18px;border-right:0;border-bottom:0}
+.status-hud.tr{top:18px;right:18px;border-left:0;border-bottom:0}
+.status-hud.bl{bottom:18px;left:18px;border-right:0;border-top:0}
+.status-hud.br{bottom:18px;right:18px;border-left:0;border-top:0}
+@media (max-width:390px){.status-title{font-size:clamp(44px,17vw,64px)}.status-actions{flex-direction:column;align-items:stretch}.status-actions .button{text-align:center}}

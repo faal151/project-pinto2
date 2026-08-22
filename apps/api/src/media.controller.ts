@@ -37,7 +37,7 @@ export class MediaController {
     this.context.assertCsrf(request);
     return {
       data: await this.media.upload(
-        await this.context.requireCapability(request, 'ORGANIZER'),
+        await this.context.requireAnyCapability(request, 'PLAYER', 'ORGANIZER'),
         file,
       ),
     };

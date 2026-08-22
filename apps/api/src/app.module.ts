@@ -16,6 +16,9 @@ import { OrganizerController } from './organizer.controller';
 import { OrganizerService } from './organizer.service';
 import { MediaController } from './media.controller';
 import { MediaService } from './media.service';
+import { TeamController } from './team.controller';
+import { TeamService } from './team.service';
+import { TournamentRegistrationService } from './tournament-registration.service';
 
 @Module({
   imports: [],
@@ -27,6 +30,7 @@ import { MediaService } from './media.service';
     AdminController,
     OrganizerController,
     MediaController,
+    TeamController,
   ],
   providers: [
     AppService,
@@ -39,6 +43,8 @@ import { MediaService } from './media.service';
     AdminService,
     OrganizerService,
     MediaService,
+    TeamService,
+    TournamentRegistrationService,
   ],
 })
 export class AppModule {}

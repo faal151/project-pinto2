@@ -13,7 +13,6 @@ import {
   ShieldCheck,
   Swords,
   Trophy,
-  Users,
   Zap,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -94,7 +93,7 @@ function RankingTable({ title, rows, type }: { title: string; rows: RankingRow[]
 
 export default function Home() {
   const heroRef = useRef<HTMLElement>(null);
-  type LandingTournament = { id: string; slug: string; name: string; game: { name: string }; region: { name: string }; artwork: string | null; bannerUrl: string | null; posterUrl: string | null; tierMode: string; prizePool: string; startAt: string; registrationCloseAt: string };
+  type LandingTournament = { id: string; slug: string; name: string; game: { name: string }; region: { name: string }; artwork: string | null; bannerUrl: string | null; posterUrl: string | null; tierMode: string; prizePool: string; startAt: string; registrationCloseAt: string; organizerName?: string | null };
   type LandingResponse = { featuredTournament: LandingTournament | null; upcomingTournaments: LandingTournament[]; playerLeaderboardPreview: RankingRow[]; teamLeaderboardPreview: RankingRow[]; sponsors: { placementType: string; sponsor: { id: string; name: string } }[] };
   const [landing, setLanding] = useState<LandingResponse | null>(null);
   const [landingLoading, setLandingLoading] = useState(true);
@@ -132,7 +131,7 @@ export default function Home() {
 
       <section className="featured-section container" id="tournament">
         <div className="section-heading"><div><p className="eyebrow"><span /> SPOTLIGHT</p><h2>Featured<br />Tournament</h2></div><a className="text-link" href="#all-tournament">All tournaments <ArrowUpRight size={17} /></a></div>
-        {landingLoading ? <div className="featured-card glass-panel skeleton-card" /> : landingError ? <div className="landing-empty glass-panel">{landingError}</div> : landing?.featuredTournament ? <article className="featured-card glass-panel"><div className="featured-art" style={mediaUrl(landing.featuredTournament.bannerUrl ?? landing.featuredTournament.posterUrl) ? { backgroundImage: `linear-gradient(90deg, #09090d 2%, transparent 80%), url(${mediaUrl(landing.featuredTournament.bannerUrl ?? landing.featuredTournament.posterUrl)})` } : undefined}><div className="scan-lines" /></div><div className="featured-content"><div className="event-game"><Zap size={15} fill="currentColor" /> {landing.featuredTournament.game.name}</div><p className="event-edition">{landing.featuredTournament.region.name}</p><h3>{landing.featuredTournament.name}</h3><div className="event-tags"><span>{landing.featuredTournament.tierMode}</span><span className="status-open">REGISTRATION OPEN</span></div><div className="event-info"><span><Trophy size={16} /> Rp {Number(landing.featuredTournament.prizePool).toLocaleString("id-ID")}</span><span><Users size={16} /> OFFICIAL</span></div><Countdown target={landing.featuredTournament.startAt} /><div className="featured-actions"><a className="button button-ghost" href={`/tournaments/${landing.featuredTournament.slug}`}>View tournament</a><a className="button" href="/register">Register <ArrowUpRight size={17} /></a></div></div></article> : <div className="landing-empty glass-panel">NO FEATURED TOURNAMENT</div>}
+        {landingLoading ? <div className="featured-card glass-panel skeleton-card" /> : landingError ? <div className="landing-empty glass-panel">{landingError}</div> : landing?.featuredTournament ? <article className="featured-card glass-panel"><div className="featured-art" style={mediaUrl(landing.featuredTournament.bannerUrl ?? landing.featuredTournament.posterUrl) ? { backgroundImage: `linear-gradient(90deg, #09090d 2%, transparent 80%), url(${mediaUrl(landing.featuredTournament.bannerUrl ?? landing.featuredTournament.posterUrl)})` } : undefined}><div className="scan-lines" /></div><div className="featured-content"><div className="event-meta-row"><span className="event-game"><Zap size={15} fill="currentColor" /> {landing.featuredTournament.game.name}</span><span className="event-edition">{landing.featuredTournament.region.name}</span></div>{landing.featuredTournament.organizerName && <p className="featured-organizer"><span className="featured-organizer-label">ORGANIZED BY</span><span className="featured-organizer-name">{landing.featuredTournament.organizerName}</span></p>}<h3>{landing.featuredTournament.name}</h3><div className="event-tags"><span className="status-open">REGISTRATION OPEN</span><span>{landing.featuredTournament.tierMode}</span></div><div className="featured-prize"><small>PRIZE POOL</small><b><Trophy size={18} /> Rp {Number(landing.featuredTournament.prizePool).toLocaleString("id-ID")}</b></div><Countdown target={landing.featuredTournament.startAt} /><div className="featured-actions"><a className="button button-ghost" href={`/tournaments/${landing.featuredTournament.slug}`}>View tournament</a><a className="button featured-register" href="/register">Register <ArrowUpRight size={17} /></a></div></div></article> : <div className="landing-empty glass-panel">NO FEATURED TOURNAMENT</div>}
       </section>
 
       <section className="upcoming-section container" id="all-tournament">

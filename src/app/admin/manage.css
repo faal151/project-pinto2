@@ -1,0 +1,83 @@
+/* Super Admin user/team management (scoped under .admin-page.au-page) */
+.admin-page.au-page{position:relative;min-height:100svh;background:radial-gradient(circle at 85% -3%,rgba(92,205,246,.09),transparent 26%),radial-gradient(circle at 12% 4%,rgba(241,38,58,.15),transparent 30%),radial-gradient(circle at 58% 112%,rgba(89,66,213,.1),transparent 36%),#09090d;color:var(--cream)}
+.au-page .at-shell{width:min(100% - 32px,1240px);margin-inline:auto;padding:30px 0 92px}
+.au-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:18px 0}
+.au-search{display:flex;align-items:center;gap:8px;min-width:220px;flex:1 1 260px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.24);padding:0 12px}
+.au-search input{flex:1;min-height:40px;border:0;background:none;color:#fff;font:inherit;font-size:12px;outline:0}
+.au-search svg{color:var(--muted);flex:0 0 auto}
+.au-hint{margin:6px 0 14px;color:var(--muted);font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+
+.au-table-wrap{overflow-x:auto;border:1px solid var(--line)}
+.au-table{width:100%;border-collapse:collapse;font-size:11px;min-width:640px}
+.au-table th{text-align:left;padding:10px 12px;color:var(--muted);font-size:8px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;border-bottom:1px solid var(--line);white-space:nowrap}
+.au-table td{padding:11px 12px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:middle}
+.au-table tr:last-child td{border-bottom:0}
+.au-table tbody tr:hover{background:rgba(92,205,246,.04)}
+.au-rowlink{color:inherit;text-decoration:none;font-weight:700}
+.au-rowlink:hover{color:var(--cyan)}
+.au-dim{color:var(--muted)}
+
+.au-hero{display:flex;flex-wrap:wrap;gap:18px;align-items:center;padding:20px;border:1px solid var(--line);background:linear-gradient(150deg,rgba(26,26,35,.84),rgba(15,15,21,.9));margin-bottom:16px}
+.au-logo{display:grid;place-items:center;width:84px;height:84px;flex:0 0 auto;object-fit:cover;border:1px solid var(--line);background:rgba(0,0,0,.3);font-size:9px;font-weight:900;letter-spacing:.12em;color:var(--muted)}
+.au-hero-main{flex:1 1 240px;min-width:0}
+.au-hero-main h1{margin:4px 0;font-size:clamp(22px,3vw,34px);line-height:1;letter-spacing:-.03em;text-transform:uppercase}
+.au-hero-facts{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:8px;color:var(--muted);font-size:11px}
+.au-hero-facts b{color:var(--cream);font-weight:800}
+.au-hero-actions{display:flex;flex-wrap:wrap;gap:8px}
+
+.au-section{border:1px solid var(--line);background:linear-gradient(150deg,rgba(26,26,35,.84),rgba(15,15,21,.9));padding:16px 18px;margin-bottom:16px}
+.au-section>h2{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-16px -18px 14px;padding:12px 18px;border-bottom:1px solid var(--line);color:var(--cyan);font-size:9px;font-weight:900;letter-spacing:.16em;text-transform:uppercase}
+.au-section>h2 small{color:var(--muted);font-size:8px;letter-spacing:.1em}
+
+.au-member{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.au-member:last-child{border-bottom:0}
+.au-member-main{flex:1;min-width:0}
+.au-member-main b{display:block;font-size:12px}
+.au-member-main span{color:var(--muted);font-size:10px}
+.au-role-chip{display:inline-flex;align-items:center;min-height:20px;padding:0 8px;border:1px solid var(--line);font-size:7px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#cfccd0}
+.au-role-chip.leader{border-color:rgba(240,182,103,.55);color:#f0b667}
+
+.au-form{display:grid;gap:14px}
+.au-actions-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.au-checks{display:flex;flex-wrap:wrap;gap:14px}
+.au-checks label{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.08em}
+
+/* Wizard */
+.au-wizard-steps{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.au-wizard-step{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);color:var(--muted);font-size:9px;font-weight:900;letter-spacing:.12em;background:rgba(0,0,0,.2)}
+.au-wizard-step.current{border-color:var(--cyan);color:var(--cyan)}
+.au-wizard-step.done{border-color:rgba(112,217,186,.5);color:#70d9ba}
+.au-eligible-list{display:grid;gap:10px}
+.au-eligible-item{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);background:rgba(0,0,0,.2)}
+.au-eligible-item:hover{border-color:rgba(92,205,246,.45)}
+.au-eligible-item .au-grow{flex:1 1 200px}
+.au-reasons{display:grid;gap:6px;margin:10px 0}
+.au-reason{padding:10px 12px;border-left:2px solid #ff8a95;background:rgba(241,38,58,.08);color:#ff9ca5;font-size:11px;line-height:1.5}
+.au-ok-banner{padding:10px 12px;border-left:2px solid #70d9ba;background:rgba(112,217,186,.08);color:#8fe8cb;font-size:11px;line-height:1.5}
+.au-facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.au-fact{padding:10px;border:1px solid rgba(255,255,255,.09);background:rgba(0,0,0,.22)}
+.au-fact small{display:block;margin-bottom:4px;color:var(--muted);font-size:8px;font-weight:900;letter-spacing:.14em;text-transform:uppercase}
+.au-fact b{font-size:13px}
+.au-roster-pick{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);background:rgba(0,0,0,.2);margin-bottom:8px}
+.au-roster-pick.ineligible{opacity:.45}
+.au-roster-pick-main{flex:1;min-width:0}
+.au-roster-pick-main b{display:block;font-size:12px}
+.au-roster-pick-main span{display:block;color:var(--muted);font-size:10px}
+.au-pick-btns{display:flex;gap:6px}
+.au-pick-btn{min-height:30px;padding:0 10px;border:1px solid var(--line);background:none;color:var(--muted);font-size:8px;font-weight:900;letter-spacing:.1em;cursor:pointer}
+.au-pick-btn.main.selected{border-color:var(--cyan);background:rgba(92,205,246,.15);color:var(--cyan)}
+.au-pick-btn.sub.selected{border-color:#f0b667;background:rgba(240,182,103,.15);color:#f0b667}
+.au-pick-btn:disabled{cursor:not-allowed;opacity:.4}
+.au-counter{color:var(--muted);font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+
+@media (max-width:768px){
+  .au-hero{flex-direction:column;align-items:flex-start}
+  .au-hero-actions{width:100%}
+  .au-hero-actions .at-btn{flex:1;justify-content:center}
+}
+@media (max-width:390px){
+  .au-page .at-shell{width:min(100% - 20px,1240px);padding-top:20px}
+  .au-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .au-roster-pick{flex-wrap:wrap}
+  .au-toolbar{flex-direction:column;align-items:stretch}
+}

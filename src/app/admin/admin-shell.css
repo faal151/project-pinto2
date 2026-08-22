@@ -1,0 +1,25 @@
+.admin-frame{min-height:100svh;background:#0a0a0f}
+.admin-sidebar{position:fixed;inset:0 auto 0 0;z-index:30;display:flex;width:232px;flex-direction:column;gap:6px;padding:22px 16px;border-right:1px solid rgba(255,255,255,.09);background:rgba(12,12,17,.96)}
+.admin-sidebar-brand{display:block;font-size:15px;font-weight:bold;letter-spacing:.06em;color:var(--cream);margin-bottom:18px}
+.admin-sidebar-brand b{color:var(--red)}
+.admin-sidebar-nav{display:flex;flex-direction:column;gap:4px}
+.admin-sidebar-link{position:relative;display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:9px;color:#b9b7bf;font-size:11px;font-weight:bold;letter-spacing:.14em;transition:background .15s,color .15s}
+.admin-sidebar-link:hover{color:var(--cream);background:rgba(255,255,255,.05)}
+.admin-sidebar-link.active{color:#fff;background:rgba(241,38,58,.13)}
+.admin-sidebar-link.active::before{content:"";position:absolute;left:-16px;top:20%;height:60%;width:3px;border-radius:0 2px 2px 0;background:var(--red)}
+.admin-sidebar-foot{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)}
+.admin-sidebar-account{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;color:var(--muted)}
+.admin-sidebar-foot a,.admin-sidebar-foot button{display:flex;align-items:center;gap:8px;padding:8px 4px;border:0;background:none;color:#cfcdd4;font-size:10px;font-weight:bold;letter-spacing:.12em;text-align:left;cursor:pointer}
+.admin-sidebar-foot a:hover,.admin-sidebar-foot button:hover{color:#fff}
+.admin-content{padding-left:232px;min-height:100svh}
+.admin-mobilebar{display:none}
+.admin-drawer-backdrop{position:fixed;inset:0;z-index:40;display:flex;background:rgba(5,5,8,.62)}
+.admin-drawer{position:relative;display:flex;width:min(78vw,280px);flex-direction:column;gap:4px;margin:12px;border-radius:14px;padding:20px 14px}
+.admin-drawer .admin-sidebar-nav{gap:4px}
+.admin-drawer-close{position:absolute;top:14px;right:14px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;width:32px;height:32px;background:none;color:#fff;cursor:pointer}
+
+@media (max-width:900px){
+  .admin-sidebar{display:none}
+  .admin-content{padding-left:0;padding-top:58px}
+  .admin-mobilebar{position:fixed;inset:0 0 auto 0;z-index:35;display:flex;height:58px;align-items:center;gap:14px;padding:0 16px;border-bottom:1px solid rgba(255,255,255,.09);background:rgba(12,12,17,.97)}
+}

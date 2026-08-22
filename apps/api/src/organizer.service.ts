@@ -49,6 +49,43 @@ export class OrganizerService {
     private readonly prisma: PrismaService,
     private readonly media: MediaService,
   ) {}
+  async profile(accountId: string) {
+    const account = await this.prisma.account.findUniqueOrThrow({
+      where: { id: accountId },
+      select: {
+        profile: { select: { displayName: true, avatarAssetId: true } },
+      },
+    });
+    return {
+      displayName: account.profile?.displayName ?? '',
+      logoUrl: this.media.url(account.profile?.avatarAssetId ?? null),
+    };
+  }
+  async updateProfile(
+    accountId: string,
+    body: { displayName?: string; logoMediaId?: string | null },
+  ) {
+    if (body.displayName !== undefined && !body.displayName.trim())
+      throw new BadRequestException('ORGANIZER NAME IS REQUIRED.');
+    const data: { displayName?: string; avatarAssetId?: string | null } = {};
+    if (body.displayName !== undefined)
+      data.displayName = body.displayName.trim();
+    if (body.logoMediaId !== undefined)
+      data.avatarAssetId = await this.media.attachable(
+        accountId,
+        body.logoMediaId,
+      );
+    await this.prisma.profile.upsert({
+      where: { accountId },
+      update: data,
+      create: {
+        accountId,
+        displayName: data.displayName ?? `Organizer ${accountId.slice(0, 8)}`,
+        avatarAssetId: data.avatarAssetId ?? null,
+      },
+    });
+    return this.profile(accountId);
+  }
   private normalizeRoster(input: TournamentInput): TournamentInput {
     if (input.competitionType === 'SOLO')
       return {
@@ -271,6 +308,8 @@ export class OrganizerService {
         ...(await this.data(accountId, input)),
         slug,
         organizerAccountId: accountId,
+        createdByAccountId: accountId,
+        source: 'ORGANIZER',
         prizeVerificationStatus: new Prisma.Decimal(
           input.prizePool,
         ).greaterThan(0)

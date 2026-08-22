@@ -141,6 +141,11 @@ enum RosterType {
   SUBSTITUTE
 }
 
+enum TournamentSource {
+  ORGANIZER
+  ADMIN
+}
+
 model Account {
   id                      String                   @id @default(uuid()) @db.Uuid
   email                   String                   @unique
@@ -241,6 +246,7 @@ model MediaAsset {
   profiles       Profile[]
   bannerFor      Tournament[]    @relation("tournament_banner")
   posterFor      Tournament[]    @relation("tournament_poster")
+  logoFor        Team[]          @relation("team_logo")
 
   @@map("media_assets")
 }
@@ -388,8 +394,10 @@ model Team {
   name                    String
   normalizedName          String                   @map("normalized_name")
   slug                    String
+  description             String                   @default("")
   leaderAccountId         String                   @map("leader_account_id") @db.Uuid
   status                  TeamStatus               @default(PENDING)
+  logoMediaId             String?                  @map("logo_media_id") @db.Uuid
   competitiveCpCached     Int                      @default(0) @map("competitive_cp_cached")
   currentTierId           String?                  @map("current_tier_id") @db.Uuid
   approvedBy              String?                  @map("approved_by") @db.Uuid
@@ -400,6 +408,7 @@ model Team {
   region                  Region                   @relation(fields: [regionId], references: [id], onDelete: Restrict)
   leader                  Account                  @relation("team_leader", fields: [leaderAccountId], references: [id], onDelete: Restrict)
   currentTier             Tier?                    @relation(fields: [currentTierId], references: [id], onDelete: Restrict)
+  logoMedia               MediaAsset?              @relation("team_logo", fields: [logoMediaId], references: [id], onDelete: SetNull)
   members                 TeamMember[]
   tournamentRegistrations TournamentRegistration[]
   applications            TeamApplication[]
@@ -451,7 +460,9 @@ model Season {
 
 model Tournament {
   id                            String                   @id @default(uuid()) @db.Uuid
-  organizerAccountId            String                   @map("organizer_account_id") @db.Uuid
+  organizerAccountId            String?                  @map("organizer_account_id") @db.Uuid
+  createdByAccountId            String?                  @map("created_by_account_id") @db.Uuid
+  source                        TournamentSource         @default(ORGANIZER)
   gameId                        String                   @map("game_id") @db.Uuid
   regionId                      String                   @map("region_id") @db.Uuid
   seasonId                      String?                  @map("season_id") @db.Uuid
@@ -488,7 +499,7 @@ model Tournament {
   internalAdminNote             String?                  @map("internal_admin_note")
   createdAt                     DateTime                 @default(now()) @map("created_at")
   updatedAt                     DateTime                 @updatedAt @map("updated_at")
-  organizer                     Account                  @relation("tournament_organizer", fields: [organizerAccountId], references: [id], onDelete: Restrict)
+  organizer                     Account?                 @relation("tournament_organizer", fields: [organizerAccountId], references: [id], onDelete: Restrict)
   game                          Game                     @relation(fields: [gameId], references: [id], onDelete: Restrict)
   region                        Region                   @relation(fields: [regionId], references: [id], onDelete: Restrict)
   season                        Season?                  @relation(fields: [seasonId], references: [id], onDelete: Restrict)
@@ -528,6 +539,7 @@ model TournamentRegistration {
   tournamentRoster TournamentRoster?
 
   @@unique([tournamentId, accountId])
+  @@unique([tournamentId, teamId])
   @@index([tournamentId, status])
   @@index([accountId])
   @@index([gameProfileId])

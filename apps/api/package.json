@@ -20,11 +20,17 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "typecheck": "tsc --noEmit -p tsconfig.build.json",
     "seed:dev": "tsx prisma/seed.ts",
+    "seed:demo": "tsx prisma/demo-seed.ts",
+    "test:db-setup": "tsx prisma/setup-test-db.ts",
+    "reset:dev-tournaments": "tsx prisma/reset-dev-tournaments.ts",
     "test:integrity": "tsx prisma/integrity-test.ts",
     "test:api-integration": "tsx prisma/api-integration-test.ts",
     "test:auth": "tsx prisma/auth-integration-test.ts",
     "test:admin": "tsx prisma/admin-integration-test.ts",
+    "test:admin-tournament-crud": "tsx prisma/admin-tournament-crud-integration-test.ts",
     "test:organizer": "tsx prisma/organizer-integration-test.ts",
+    "test:squad-registration": "tsx prisma/squad-registration-integration-test.ts",
+    "test:admin-user-team": "tsx prisma/admin-user-team-registration-integration-test.ts",
     "admin:promote": "tsx prisma/promote-admin.ts"
   },
   "dependencies": {

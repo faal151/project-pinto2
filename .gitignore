@@ -41,6 +41,11 @@ temp/
 debug/
 screenshots/
 **/prisma-validation.txt
+*.bak
+.codex/
+
+# local runtime uploads
+uploads/
 
 # env files (examples are safe to commit)
 .env
